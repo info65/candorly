@@ -1,0 +1,16 @@
+{
+  "name": "candorly",
+  "version": "1.0.0",
+  "description": "Candorly - an open customer review platform",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "reset-db": "rm -f data/candorly.db data/candorly.db-wal data/candorly.db-shm",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "engines": { "node": ">=22.5" },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
