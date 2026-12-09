@@ -112,87 +112,87 @@ function mulberry32(seed) {
 }
 
 const CATEGORIES = [
-  ['banking', 'Banks & Finance', '🏦'],
-  ['electronics', 'Electronics & Tech', '💻'],
-  ['travel', 'Travel & Holidays', '✈️'],
-  ['fashion', 'Fashion & Clothing', '👗'],
-  ['home', 'Home & Garden', '🏡'],
-  ['food', 'Food & Restaurants', '🍽️'],
-  ['health', 'Health & Beauty', '💆'],
-  ['auto', 'Cars & Vehicles', '🚗'],
-  ['software', 'Software & Apps', '🧩'],
-  ['pets', 'Pets & Animals', '🐾'],
+  ['banche', 'Banche e finanza', '🏦'],
+  ['elettronica', 'Elettronica e tecnologia', '💻'],
+  ['viaggi', 'Viaggi e vacanze', '✈️'],
+  ['moda', 'Moda e abbigliamento', '👗'],
+  ['casa', 'Casa e giardino', '🏡'],
+  ['ristoranti', 'Cibo e ristoranti', '🍽️'],
+  ['salute', 'Salute e bellezza', '💆'],
+  ['auto', 'Auto e motori', '🚗'],
+  ['software', 'Software e app', '🧩'],
+  ['animali', 'Animali domestici', '🐾'],
 ];
 
-// [name, domain, category, quality(1-5), location, description]
+// [name, domain, category, quality(1-5), location, description] (all fictional)
 const BUSINESSES = [
-  ['Northwind Savings', 'northwindsavings.example', 'banking', 4.4, 'London, UK', 'Online savings accounts and ISAs with no hidden fees.'],
-  ['Copperleaf Bank', 'copperleafbank.example', 'banking', 2.4, 'Dublin, Ireland', 'Current accounts, mortgages and personal loans.'],
-  ['Ledgerly Pay', 'ledgerlypay.example', 'banking', 3.6, 'Berlin, Germany', 'International money transfers at the real exchange rate.'],
-  ['Voltbay', 'voltbay.example', 'electronics', 4.1, 'Manchester, UK', 'Laptops, phones and smart-home gear delivered next day.'],
-  ['Pixelforge Store', 'pixelforge.example', 'electronics', 4.7, 'Amsterdam, Netherlands', 'Cameras, lenses and creator equipment.'],
-  ['Circuit Corner', 'circuitcorner.example', 'electronics', 2.1, 'Leeds, UK', 'Refurbished electronics and spare parts.'],
-  ['Wanderlane Trips', 'wanderlane.example', 'travel', 4.5, 'Lisbon, Portugal', 'Small-group tours and tailor-made holidays.'],
-  ['SkyNest Flights', 'skynest.example', 'travel', 1.9, 'Madrid, Spain', 'Low-cost flight booking across Europe.'],
-  ['Harbor & Hill Hotels', 'harborhill.example', 'travel', 3.9, 'Edinburgh, UK', 'Boutique hotels in coastal and highland towns.'],
-  ['Thread Theory', 'threadtheory.example', 'fashion', 4.3, 'Paris, France', 'Sustainable basics made from organic cotton.'],
-  ['Mossgrove Apparel', 'mossgrove.example', 'fashion', 3.2, 'Bristol, UK', 'Outdoor clothing for walkers and climbers.'],
-  ['Kicks Depot', 'kicksdepot.example', 'fashion', 2.7, 'Milan, Italy', 'Trainers and streetwear from top brands.'],
-  ['Oak & Ember Furniture', 'oakandember.example', 'home', 4.6, 'Copenhagen, Denmark', 'Handmade solid-wood furniture.'],
-  ['GreenThumb Garden Co.', 'greenthumb.example', 'home', 4.0, 'Cardiff, UK', 'Plants, seeds and garden tools.'],
-  ['Brightside Plumbing', 'brightsideplumbing.example', 'home', 3.4, 'Birmingham, UK', '24/7 emergency plumbing and boiler repair.'],
-  ['Basil Street Kitchen', 'basilstreet.example', 'food', 4.8, 'Rome, Italy', 'Neighbourhood trattoria with fresh pasta daily.'],
-  ['Crumb & Co. Bakery', 'crumbandco.example', 'food', 4.2, 'Vienna, Austria', 'Sourdough, pastries and celebration cakes.'],
-  ['Speedy Plates Delivery', 'speedyplates.example', 'food', 2.2, 'Glasgow, UK', 'Food delivery from hundreds of local restaurants.'],
-  ['Lumen Skincare', 'lumenskincare.example', 'health', 4.4, 'Stockholm, Sweden', 'Clean, dermatologist-tested skincare.'],
-  ['Peak Physio Clinic', 'peakphysio.example', 'health', 4.9, 'Manchester, UK', 'Sports injury and rehabilitation clinic.'],
-  ['Vital Pharmacy Online', 'vitalpharmacy.example', 'health', 3.0, 'Brussels, Belgium', 'Online pharmacy with prescription delivery.'],
-  ['Gearhead Motors', 'gearheadmotors.example', 'auto', 3.5, 'Munich, Germany', 'Approved used cars with 12-month warranty.'],
-  ['Rolling Tyre Co.', 'rollingtyre.example', 'auto', 4.3, 'Turin, Italy', 'Tyres fitted at home or at our garages.'],
-  ['RoadReady Rentals', 'roadready.example', 'auto', 2.5, 'Nice, France', 'Car and van hire at airports and city centres.'],
-  ['Taskwise', 'taskwise.example', 'software', 4.5, 'Remote', 'Project management for small teams.'],
-  ['CloudCrate Hosting', 'cloudcrate.example', 'software', 3.1, 'Frankfurt, Germany', 'Managed web hosting and domains.'],
-  ['Inkpad Notes', 'inkpad.example', 'software', 4.0, 'Remote', 'Note-taking app that syncs across devices.'],
-  ['Pawsome Supplies', 'pawsome.example', 'pets', 4.6, 'Oxford, UK', 'Pet food, toys and accessories delivered monthly.'],
-  ['Happy Tails Vet', 'happytailsvet.example', 'pets', 4.2, 'Brighton, UK', 'Friendly veterinary practice with out-of-hours care.'],
-  ['Fetch Pet Insurance', 'fetchinsurance.example', 'pets', 2.3, 'Dublin, Ireland', 'Lifetime cover for cats and dogs.'],
+  ['Banca Tramontana', 'bancatramontana.example', 'banche', 4.4, 'Milano', 'Conti deposito e libretti di risparmio online, senza costi nascosti.'],
+  ['Credito Ramerino', 'creditoramerino.example', 'banche', 2.4, 'Firenze', 'Conti correnti, mutui e prestiti personali.'],
+  ['Ledgerly Pay', 'ledgerlypay.example', 'banche', 3.6, 'Torino', 'Bonifici internazionali al tasso di cambio reale.'],
+  ['Voltbay', 'voltbay.example', 'elettronica', 4.1, 'Bologna', 'Portatili, smartphone e domotica con consegna il giorno dopo.'],
+  ['Pixelforge Store', 'pixelforge.example', 'elettronica', 4.7, 'Milano', 'Fotocamere, obiettivi e attrezzatura per creator.'],
+  ['Angolo Circuiti', 'angolocircuiti.example', 'elettronica', 2.1, 'Napoli', 'Elettronica ricondizionata e ricambi.'],
+  ['Wanderlane Viaggi', 'wanderlane.example', 'viaggi', 4.5, 'Roma', 'Tour in piccoli gruppi e viaggi su misura.'],
+  ['SkyNest Voli', 'skynest.example', 'viaggi', 1.9, 'Bergamo', 'Prenotazione di voli low cost in tutta Europa.'],
+  ['Hotel Porto & Colle', 'portoecolle.example', 'viaggi', 3.9, 'Genova', 'Hotel boutique sulla costa e in collina.'],
+  ['Trama Lab', 'tramalab.example', 'moda', 4.3, 'Milano', 'Capi basic sostenibili in cotone biologico.'],
+  ['Muschio Outdoor', 'muschiooutdoor.example', 'moda', 3.2, 'Trento', 'Abbigliamento per escursionisti e arrampicatori.'],
+  ['Kicks Depot', 'kicksdepot.example', 'moda', 2.7, 'Milano', 'Sneakers e streetwear dei migliori marchi.'],
+  ['Rovere & Brace Arredamenti', 'rovereebrace.example', 'casa', 4.6, 'Udine', 'Mobili artigianali in legno massello.'],
+  ['Pollice Verde Garden', 'polliceverde.example', 'casa', 4.0, 'Verona', 'Piante, sementi e attrezzi da giardino.'],
+  ['Idraulica Lato Sole', 'idraulicalatosole.example', 'casa', 3.4, 'Bari', 'Pronto intervento idraulico e assistenza caldaie 24 ore su 24.'],
+  ['Trattoria Via del Basilico', 'viadelbasilico.example', 'ristoranti', 4.8, 'Roma', 'Trattoria di quartiere con pasta fresca tutti i giorni.'],
+  ['Forno Briciola', 'fornobriciola.example', 'ristoranti', 4.2, 'Bologna', 'Pane a lievito madre, pasticceria e torte per le feste.'],
+  ['Piatti Veloci Delivery', 'piattiveloci.example', 'ristoranti', 2.2, 'Milano', 'Consegna a domicilio da centinaia di ristoranti locali.'],
+  ['Lumen Skincare', 'lumenskincare.example', 'salute', 4.4, 'Firenze', 'Skincare naturale, testata dermatologicamente.'],
+  ['Centro Fisio Vetta', 'fisiovetta.example', 'salute', 4.9, 'Padova', 'Fisioterapia sportiva e riabilitazione.'],
+  ['Farmacia Vitale Online', 'farmaciavitale.example', 'salute', 3.0, 'Palermo', 'Farmacia online con consegna a domicilio.'],
+  ['Gearhead Motors', 'gearheadmotors.example', 'auto', 3.5, 'Modena', 'Auto usate selezionate con 12 mesi di garanzia.'],
+  ['Rotola Pneus', 'rotolapneus.example', 'auto', 4.3, 'Torino', 'Pneumatici montati a domicilio o nelle nostre officine.'],
+  ['RoadReady Noleggi', 'roadready.example', 'auto', 2.5, 'Catania', 'Noleggio auto e furgoni in aeroporto e in centro città.'],
+  ['Taskwise', 'taskwise.example', 'software', 4.5, 'Da remoto', 'Gestione progetti per piccoli team.'],
+  ['CloudCrate Hosting', 'cloudcrate.example', 'software', 3.1, 'Milano', 'Hosting web gestito e domini.'],
+  ['Inkpad Note', 'inkpad.example', 'software', 4.0, 'Da remoto', 'App per appunti sincronizzata su tutti i dispositivi.'],
+  ['Pawsome Shop', 'pawsome.example', 'animali', 4.6, 'Torino', 'Cibo, giochi e accessori per animali con consegna mensile.'],
+  ['Clinica Veterinaria Coda Felice', 'codafelice.example', 'animali', 4.2, 'Pisa', 'Clinica veterinaria con pronto soccorso notturno.'],
+  ['Fido Assicura', 'fidoassicura.example', 'animali', 2.3, 'Roma', 'Polizze a vita per cani e gatti.'],
 ];
 
-const FIRST = ['Alex', 'Sam', 'Jordan', 'Priya', 'Mateo', 'Chloe', 'Liam', 'Aisha', 'Noah', 'Elena', 'Ravi', 'Grace', 'Tom', 'Sofia', 'Daniel', 'Yuki', 'Hannah', 'Omar', 'Lucia', 'Ben', 'Zara', 'Marco', 'Ella', 'Kofi', 'Isla', 'Leo', 'Mia', 'Finn', 'Nora', 'Ivan'];
-const LAST = ['B.', 'C.', 'D.', 'F.', 'G.', 'H.', 'K.', 'L.', 'M.', 'N.', 'P.', 'R.', 'S.', 'T.', 'W.'];
-const COUNTRIES = ['GB', 'IE', 'DE', 'FR', 'IT', 'ES', 'NL', 'PT', 'SE', 'DK', 'BE', 'AT', 'US', 'CA', 'AU'];
+const FIRST = ['Alessandro', 'Giulia', 'Marco', 'Francesca', 'Luca', 'Chiara', 'Matteo', 'Sara', 'Davide', 'Elena', 'Andrea', 'Martina', 'Stefano', 'Valentina', 'Simone', 'Federica', 'Lorenzo', 'Alessia', 'Giorgio', 'Silvia', 'Paolo', 'Laura', 'Riccardo', 'Anna', 'Fabio', 'Elisa', 'Nicola', 'Sofia', 'Emanuele', 'Beatrice'];
+const LAST = ['B.', 'C.', 'D.', 'F.', 'G.', 'L.', 'M.', 'N.', 'P.', 'R.', 'S.', 'T.', 'V.', 'Z.', 'A.'];
+const COUNTRIES = ['IT', 'IT', 'IT', 'IT', 'IT', 'IT', 'IT', 'IT', 'CH', 'SM', 'FR', 'DE', 'ES', 'AT', 'BE'];
 
 const TEMPLATES = {
   5: [
-    ['Absolutely brilliant', 'Couldn\'t be happier with {name}. Everything was smooth from start to finish and the team went out of their way to help. Highly recommended.'],
-    ['Five stars, no hesitation', 'Fast, friendly and exactly as described. This is my third time using {name} and they have been consistently excellent.'],
-    ['Exceeded my expectations', 'I was a bit nervous at first but {name} made the whole process easy. Clear communication and great value for money.'],
-    ['Best in the business', 'Tried a few alternatives before finding {name}. Nothing comes close for quality and customer care.'],
+    ['Assolutamente fantastico', 'Non potrei essere più soddisfatto di {name}. Tutto è filato liscio dall\'inizio alla fine e il personale è stato disponibilissimo. Consigliatissimo.'],
+    ['Cinque stelle senza esitazione', 'Veloci, cortesi ed esattamente come descritto. È la terza volta che mi affido a {name} e sono sempre stati eccellenti.'],
+    ['Ha superato le mie aspettative', 'All\'inizio ero un po\' titubante, ma {name} ha reso tutto semplice. Comunicazione chiara e ottimo rapporto qualità-prezzo.'],
+    ['I migliori del settore', 'Ho provato diverse alternative prima di trovare {name}. Nessuno si avvicina per qualità e assistenza clienti.'],
   ],
   4: [
-    ['Very good overall', 'Good experience with {name}. Minor delay at one point, but they kept me informed and sorted everything out quickly.'],
-    ['Solid and reliable', '{name} did what they promised. Not the cheapest option, but you get what you pay for. Would use again.'],
-    ['Happy customer', 'Helpful staff and a decent price. The website could be a little easier to use, but no real complaints.'],
+    ['Molto bene nel complesso', 'Buona esperienza con {name}. C\'è stato un piccolo ritardo, ma mi hanno tenuto aggiornato e hanno risolto tutto in fretta.'],
+    ['Seri e affidabili', '{name} ha mantenuto le promesse. Non è l\'opzione più economica, ma la qualità si paga. Ci tornerò.'],
+    ['Cliente soddisfatto', 'Personale disponibile e prezzo onesto. Il sito potrebbe essere un po\' più semplice da usare, ma nessun vero problema.'],
   ],
   3: [
-    ['It was okay', 'Average experience with {name}. Nothing went badly wrong, but nothing stood out either. Customer service took a while to reply.'],
-    ['Mixed feelings', 'Some parts were great and others were frustrating. {name} has potential but needs to work on consistency.'],
-    ['Fine, but room to improve', 'Got what I needed in the end, though it took longer than advertised. Communication could be better.'],
+    ['Nella norma', 'Esperienza nella media con {name}. Niente è andato storto, ma niente mi ha colpito. L\'assistenza ha impiegato un po\' a rispondere.'],
+    ['Sensazioni contrastanti', 'Alcune cose ottime, altre frustranti. {name} ha del potenziale ma deve essere più costante.'],
+    ['Va bene, ma si può migliorare', 'Alla fine ho ottenuto ciò che mi serviva, anche se ci è voluto più tempo del previsto. La comunicazione potrebbe essere migliore.'],
   ],
   2: [
-    ['Disappointing', 'Expected more from {name}. Had to chase them several times before getting an answer, and the result was below what was promised.'],
-    ['Not great', 'Slow responses and an unhelpful support team. Eventually resolved, but I probably won\'t come back.'],
+    ['Deludente', 'Mi aspettavo di più da {name}. Ho dovuto sollecitarli più volte prima di avere una risposta e il risultato è stato inferiore a quanto promesso.'],
+    ['Non un granché', 'Risposte lente e assistenza poco utile. Alla fine il problema è stato risolto, ma probabilmente non tornerò.'],
   ],
   1: [
-    ['Avoid', 'Terrible experience with {name}. Nobody took responsibility and I\'m still waiting for my refund weeks later.'],
-    ['Very poor service', 'Hidden charges, no apology and the support chat just closed on me. Really frustrating.'],
-    ['Would give zero if I could', 'Nothing worked as described and customer service was impossible to reach. Save yourself the hassle.'],
+    ['Da evitare', 'Esperienza pessima con {name}. Nessuno si è preso la responsabilità e dopo settimane aspetto ancora il rimborso.'],
+    ['Servizio scadente', 'Costi nascosti, nessuna scusa e la chat di assistenza si è chiusa da sola. Davvero frustrante.'],
+    ['Darei zero stelle se potessi', 'Niente funzionava come descritto e l\'assistenza era impossibile da contattare. Risparmiatevi il fastidio.'],
   ],
 };
 
 const OWNER_REPLIES = {
-  high: ['Thank you so much for the kind words! We\'re delighted you had a great experience and look forward to seeing you again.', 'Thanks for taking the time to leave a review. It means a lot to the whole team!'],
-  low: ['We\'re sorry to hear about your experience. This isn\'t the standard we aim for. Please contact our support team with your reference number so we can put this right.', 'Thank you for the honest feedback. We\'ve shared this with the team and would love the chance to resolve it. Please get in touch with us directly.'],
+  high: ['Grazie mille per le belle parole! Siamo felici che la tua esperienza sia stata positiva e speriamo di rivederti presto.', 'Grazie per aver dedicato del tempo a lasciare una recensione. Per tutto il team significa molto!'],
+  low: ['Ci dispiace molto per la tua esperienza: non è lo standard che vogliamo offrire. Contatta il nostro servizio clienti indicando il numero di riferimento, così possiamo rimediare.', 'Grazie per il feedback sincero. Lo abbiamo condiviso con il team e vorremmo avere l\'occasione di risolvere. Contattaci direttamente.'],
 };
 
 function pickRating(rand, quality) {
@@ -217,8 +217,8 @@ function seed(db) {
     const insUser = db.prepare('INSERT INTO users (name, email, password_hash, role, country, created_at) VALUES (?, ?, ?, ?, ?, ?)');
     const demoHash = hashPassword('password123');
 
-    const adminId = Number(insUser.run('Candorly Admin', 'admin@candorly.test', demoHash, 'admin', 'GB', iso(now - 500 * DAY)).lastInsertRowid);
-    insUser.run('Demo User', 'demo@candorly.test', demoHash, 'user', 'GB', iso(now - 30 * DAY));
+    const adminId = Number(insUser.run('Amministratore Candorly', 'admin@candorly.test', demoHash, 'admin', 'IT', iso(now - 500 * DAY)).lastInsertRowid);
+    insUser.run('Utente Demo', 'demo@candorly.test', demoHash, 'user', 'IT', iso(now - 30 * DAY));
 
     const reviewerIds = [];
     for (let i = 0; i < 70; i++) {
@@ -236,7 +236,7 @@ function seed(db) {
       // every third business is claimed by an owner account using an email at its domain
       let ownerId = null;
       if (idx % 3 === 0) {
-        ownerId = Number(insUser.run(`${name} Team`, `owner@${domain}`, demoHash, 'user', 'GB', iso(now - 600 * DAY)).lastInsertRowid);
+        ownerId = Number(insUser.run(`Team ${name}`, `owner@${domain}`, demoHash, 'user', 'IT', iso(now - 600 * DAY)).lastInsertRowid);
       }
       const slug = domain.replace(/\.example$/, '');
       const bizId = Number(insBiz.run(slug, name, domain, catIds[cat], description, location, ownerId, adminId, iso(now - 700 * DAY)).lastInsertRowid);

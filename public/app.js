@@ -1,17 +1,19 @@
 'use strict';
 
 /* =========================================================================
-   Candorly – single-page frontend (no framework, no build step)
+   Candorly – frontend single-page (nessun framework, nessuna build)
    ========================================================================= */
 
 const appEl = document.getElementById('app');
 const state = { me: null, categories: null, meta: null, lastPath: null };
+const DEFAULT_TITLE = 'Candorly – Recensioni sincere da clienti reali';
 
 // ---------- utilities ----------
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const enc = encodeURIComponent;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 async function api(method, url, body) {
   const opts = { method, headers: {}, credentials: 'same-origin' };
@@ -22,7 +24,7 @@ async function api(method, url, body) {
   const res = await fetch(url, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
+    const err = new Error(data.error || `Richiesta non riuscita (${res.status})`);
     err.status = res.status;
     err.data = data;
     throw err;
@@ -50,16 +52,16 @@ function debounce(fn, ms) {
 }
 
 function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function timeAgo(iso) {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (diff < 60) return 'just now';
-  const units = [[86400 * 30, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']];
+  if (diff < 60) return 'adesso';
   if (diff >= 86400 * 60) return formatDate(iso);
-  for (const [sec, name] of units) {
-    if (diff >= sec) { const n = Math.floor(diff / sec); return `${n} ${name}${n > 1 ? 's' : ''} ago`; }
+  const units = [[86400 * 30, 'mese', 'mesi'], [86400, 'giorno', 'giorni'], [3600, 'ora', 'ore'], [60, 'minuto', 'minuti']];
+  for (const [sec, one, many] of units) {
+    if (diff >= sec) return `${plural(Math.floor(diff / sec), one, many)} fa`;
   }
   return formatDate(iso);
 }
@@ -82,10 +84,11 @@ function initials(name) {
 const logo = (name, cls = '') => `<span class="logo ${cls}" style="background:hsl(${hue(name)} 45% 42%)" aria-hidden="true">${h(initials(name))}</span>`;
 const avatar = (name, cls = '') => `<span class="avatar ${cls}" style="background:hsl(${hue(name + 'u')} 50% 50%)" aria-hidden="true">${h(initials(name))}</span>`;
 
-// ---------- stars ----------
+// ---------- stelle ----------
 const STAR_COLORS = ['#c9c8d6', '#e5484d', '#f76b15', '#f2b200', '#73b84a', '#1f9d68'];
 const STAR_PATH = 'M12 2.6l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.7l-6 3.3 1.3-6.7-5-4.7 6.8-.8z';
-const RATING_LABELS = ['', 'Bad', 'Poor', 'Average', 'Great', 'Excellent'];
+const RATING_LABELS = ['', 'Pessimo', 'Scarso', 'Nella media', 'Ottimo', 'Eccellente'];
+const starsLabel = (n) => plural(n, 'stella', 'stelle');
 
 function starColor(score) {
   if (!score) return STAR_COLORS[0];
@@ -93,13 +96,15 @@ function starColor(score) {
 }
 
 function scoreLabel(score) {
-  if (score == null) return 'No reviews yet';
-  if (score >= 4.5) return 'Excellent';
-  if (score >= 3.8) return 'Great';
-  if (score >= 2.8) return 'Average';
-  if (score >= 1.8) return 'Poor';
-  return 'Bad';
+  if (score == null) return 'Ancora nessuna recensione';
+  if (score >= 4.5) return 'Eccellente';
+  if (score >= 3.8) return 'Ottimo';
+  if (score >= 2.8) return 'Nella media';
+  if (score >= 1.8) return 'Scarso';
+  return 'Pessimo';
 }
+
+const fmtScore = (n) => n.toFixed(1).replace('.', ',');
 
 function starRow(fill, size) {
   return Array.from({ length: 5 }, () =>
@@ -109,11 +114,11 @@ function starRow(fill, size) {
 function stars(score, size = 20) {
   const rounded = score ? Math.round(score * 2) / 2 : 0;
   const pct = (rounded / 5) * 100;
-  const label = score ? `Rated ${score} out of 5` : 'Not rated yet';
+  const label = score ? `Valutazione ${String(score).replace('.', ',')} su 5` : 'Non ancora valutata';
   return `<span class="stars" role="img" aria-label="${label}"><span class="stars-bg">${starRow('#dddce6', size)}</span><span class="stars-fg" style="width:${pct}%">${starRow(starColor(score), size)}</span></span>`;
 }
 
-// ---------- shared components ----------
+// ---------- componenti condivisi ----------
 function bizCard(b) {
   return `<a class="biz-card" href="#/business/${enc(b.slug)}">
     ${logo(b.name)}
@@ -121,8 +126,8 @@ function bizCard(b) {
       <div class="name">${h(b.name)}</div>
       <div class="domain">${h(b.domain)}${b.location ? ` · ${h(b.location)}` : ''}</div>
       <div class="rating-line">${stars(b.score, 18)}
-        ${b.score != null ? `<span class="score">${b.score.toFixed(1)}</span><span>${scoreLabel(b.score)}</span><span class="muted">· ${b.review_count} review${b.review_count === 1 ? '' : 's'}</span>`
-    : '<span class="muted">No reviews yet</span>'}
+        ${b.score != null ? `<span class="score">${fmtScore(b.score)}</span><span>${scoreLabel(b.score)}</span><span class="muted">· ${plural(b.review_count, 'recensione', 'recensioni')}</span>`
+    : '<span class="muted">Ancora nessuna recensione</span>'}
       </div>
       ${b.description ? `<p class="desc">${h(b.description)}</p>` : ''}
     </div>
@@ -141,31 +146,31 @@ function reviewCard(r, { showBusiness = false, canReply = false, admin = false }
         ${showBusiness
     ? `<a href="#/business/${enc(r.business_slug)}">${h(r.business_name)}</a><div class="meta">${h(r.business_domain)}</div>`
     : `<a href="#/user/${r.user_id}">${h(r.user_name)}</a>
-           <div class="meta">${flag(r.user_country)} ${h(r.user_country)} · ${r.user_review_count} review${r.user_review_count === 1 ? '' : 's'}</div>`}
+           <div class="meta">${flag(r.user_country)} ${h(r.user_country)} · ${plural(r.user_review_count, 'recensione', 'recensioni')}</div>`}
       </div>
-      ${r.status === 'hidden' ? '<span class="pill hidden-badge">Hidden by moderators</span>' : ''}
+      ${r.status === 'hidden' ? '<span class="pill hidden-badge">Nascosta dai moderatori</span>' : ''}
     </div>
     <div class="review-top">
       ${stars(r.rating, 22)}
-      <time datetime="${h(r.created_at)}" title="${h(formatDate(r.created_at))}">${timeAgo(r.created_at)}${r.updated_at ? ' · edited' : ''}</time>
+      <time datetime="${h(r.created_at)}" title="${h(formatDate(r.created_at))}">${timeAgo(r.created_at)}${r.updated_at ? ' · modificata' : ''}</time>
     </div>
     <h3>${h(r.title)}</h3>
     <p class="body">${h(r.body)}</p>
-    <div class="exp"><strong>Date of experience:</strong> ${h(formatDate(r.experience_date))}</div>
+    <div class="exp"><strong>Data dell'esperienza:</strong> ${h(formatDate(r.experience_date))}</div>
     ${r.reply_body ? `<div class="reply">
-      <div class="reply-head">${logo(replyName, 'logo-sm')}<strong>Reply from ${h(replyName)}</strong><span class="muted">· ${timeAgo(r.reply_created_at)}</span></div>
+      <div class="reply-head">${logo(replyName, 'logo-sm')}<strong>Risposta di ${h(replyName)}</strong><span class="muted">· ${timeAgo(r.reply_created_at)}</span></div>
       <p>${h(r.reply_body)}</p>
     </div>` : ''}
     <div class="review-actions">
       ${!isAuthor ? `<button class="btn-link ${r.voted ? 'active' : ''}" data-act="useful" aria-pressed="${r.voted ? 'true' : 'false'}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 10v11H3V10h4zm0 0l4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7"/></svg>
-        Useful<span class="count">${r.useful_count ? ` (${r.useful_count})` : ''}</span></button>`
-    : `<span class="muted small">${r.useful_count} found this useful</span>`}
+        Utile<span class="count">${r.useful_count ? ` (${r.useful_count})` : ''}</span></button>`
+    : `<span class="muted small">${r.useful_count === 1 ? '1 persona l\'ha trovata utile' : `${r.useful_count} persone l'hanno trovata utile`}</span>`}
       <span class="spacer"></span>
-      ${canReply ? `<button class="btn-link" data-act="reply">${r.reply_body ? 'Edit reply' : 'Reply'}</button>` : ''}
-      ${canReply && r.reply_body ? '<button class="btn-link" data-act="delete-reply">Delete reply</button>' : ''}
-      ${isAuthor ? `<a class="btn-link" href="#/business/${enc(r.business_slug)}/write">Edit</a><button class="btn-link" data-act="delete">Delete</button>` : ''}
-      ${!isAuthor && !admin ? `<button class="btn-link" data-act="report" ${r.reported ? 'disabled' : ''}>${r.reported ? 'Reported' : 'Report'}</button>` : ''}
+      ${canReply ? `<button class="btn-link" data-act="reply">${r.reply_body ? 'Modifica risposta' : 'Rispondi'}</button>` : ''}
+      ${canReply && r.reply_body ? '<button class="btn-link" data-act="delete-reply">Elimina risposta</button>' : ''}
+      ${isAuthor ? `<a class="btn-link" href="#/business/${enc(r.business_slug)}/write">Modifica</a><button class="btn-link" data-act="delete">Elimina</button>` : ''}
+      ${!isAuthor && !admin ? `<button class="btn-link" data-act="report" ${r.reported ? 'disabled' : ''}>${r.reported ? 'Segnalata' : 'Segnala'}</button>` : ''}
     </div>
     <div class="reply-slot"></div>
   </article>`;
@@ -173,10 +178,10 @@ function reviewCard(r, { showBusiness = false, canReply = false, admin = false }
 
 function pager(page, pages, attr = 'data-page') {
   if (pages <= 1) return '';
-  return `<nav class="pager" aria-label="Pagination">
-    <button class="btn btn-ghost btn-sm" ${attr}="${page - 1}" ${page <= 1 ? 'disabled' : ''}>← Previous</button>
-    <span class="muted small">Page ${page} of ${pages}</span>
-    <button class="btn btn-ghost btn-sm" ${attr}="${page + 1}" ${page >= pages ? 'disabled' : ''}>Next →</button>
+  return `<nav class="pager" aria-label="Paginazione">
+    <button class="btn btn-ghost btn-sm" ${attr}="${page - 1}" ${page <= 1 ? 'disabled' : ''}>← Precedente</button>
+    <span class="muted small">Pagina ${page} di ${pages}</span>
+    <button class="btn btn-ghost btn-sm" ${attr}="${page + 1}" ${page >= pages ? 'disabled' : ''}>Successiva →</button>
   </nav>`;
 }
 
@@ -194,10 +199,10 @@ function modal(html, onMount) {
   return close;
 }
 
-function confirmDialog(title, message, confirmLabel = 'Confirm', danger = true) {
+function confirmDialog(title, message, confirmLabel = 'Conferma', danger = true) {
   return new Promise((resolve) => {
     modal(`<h2>${h(title)}</h2><p class="muted">${h(message)}</p>
-      <div class="actions"><button class="btn btn-ghost" data-close>Cancel</button>
+      <div class="actions"><button class="btn btn-ghost" data-close>Annulla</button>
       <button class="btn ${danger ? 'btn-danger' : ''}" data-ok>${h(confirmLabel)}</button></div>`, (el, close) => {
       el.closest('.modal-backdrop').addEventListener('click', (e) => { if (e.target.closest('[data-close]') || e.target.classList.contains('modal-backdrop')) resolve(false); });
       $('[data-ok]', el).addEventListener('click', () => { close(); resolve(true); });
@@ -208,13 +213,12 @@ function confirmDialog(title, message, confirmLabel = 'Confirm', danger = true) 
 function requireLogin(next) {
   if (state.me) return true;
   navigate(`/login?next=${enc(next || currentRoute().full)}`);
-  toast('Please log in to continue');
+  toast('Accedi per continuare');
   return false;
 }
 
-// Business-name autocomplete used by the home and "write a review" pages.
+// Suggerimenti automatici sul nome dell'azienda (home e pagina "scrivi una recensione").
 function attachSuggest(input, box, hrefFor, onSubmit) {
-  let items = [];
   let active = -1;
   const paint = () => {
     $$('a', box).forEach((a, i) => a.classList.toggle('active', i === active));
@@ -224,12 +228,11 @@ function attachSuggest(input, box, hrefFor, onSubmit) {
     if (!q) { box.innerHTML = ''; return; }
     try {
       const { results } = await api('GET', `/api/suggest?q=${enc(q)}`);
-      items = results;
       active = -1;
       box.innerHTML = results.map((b) => `<a href="#${hrefFor(b)}">${logo(b.name, 'logo-sm')}
         <span><strong>${h(b.name)}</strong><br><span class="muted small">${h(b.domain)}</span></span>
-        <span class="s-meta">${b.score != null ? `${stars(b.score, 14)} ${b.score.toFixed(1)}` : 'No reviews'}</span></a>`).join('')
-        + (onSubmit ? `<a href="#/search?q=${enc(q)}">🔎 <span>Search all results for “${h(q)}”</span></a>` : '');
+        <span class="s-meta">${b.score != null ? `${stars(b.score, 14)} ${fmtScore(b.score)}` : 'Nessuna recensione'}</span></a>`).join('')
+        + (onSubmit ? `<a href="#/search?q=${enc(q)}">🔎 <span>Cerca tutti i risultati per “${h(q)}”</span></a>` : '');
     } catch { box.innerHTML = ''; }
   }, 150);
   input.addEventListener('input', load);
@@ -241,7 +244,6 @@ function attachSuggest(input, box, hrefFor, onSubmit) {
     else if (e.key === 'Escape') { box.innerHTML = ''; }
   });
   document.addEventListener('click', (e) => { if (!box.contains(e.target) && e.target !== input) box.innerHTML = ''; });
-  return () => items;
 }
 
 async function getCategories() {
@@ -249,21 +251,23 @@ async function getCategories() {
   return state.categories;
 }
 
-// ---------- header / nav ----------
+const companiesCount = (n) => plural(n, 'azienda', 'aziende');
+
+// ---------- header / menu ----------
 function renderNav() {
   const el = $('#nav-user');
   const me = state.me;
   if (!me) {
-    el.innerHTML = `<a href="#/login">Log in</a><a class="btn btn-brand btn-sm" href="#/signup">Sign up</a>`;
+    el.innerHTML = `<a href="#/login">Accedi</a><a class="btn btn-brand btn-sm" href="#/signup">Registrati</a>`;
     return;
   }
   el.innerHTML = `<div class="nav-menu">
     <button aria-haspopup="true" aria-expanded="false">${avatar(me.name)}<span>${h(me.name.split(' ')[0])}</span></button>
     <div class="dropdown" role="menu">
-      <a href="#/user/${me.id}" role="menuitem">My reviews</a>
-      <a href="#/dashboard" role="menuitem">Business dashboard</a>
-      ${me.role === 'admin' ? '<a href="#/admin" role="menuitem">Moderation</a>' : ''}
-      <button data-logout role="menuitem">Log out</button>
+      <a href="#/user/${me.id}" role="menuitem">Le mie recensioni</a>
+      <a href="#/dashboard" role="menuitem">Dashboard aziendale</a>
+      ${me.role === 'admin' ? '<a href="#/admin" role="menuitem">Moderazione</a>' : ''}
+      <button data-logout role="menuitem">Esci</button>
     </div></div>`;
   const menu = $('.nav-menu', el);
   const btn = $('button', menu);
@@ -277,7 +281,7 @@ function renderNav() {
     await api('POST', '/api/auth/logout');
     state.me = null;
     renderNav();
-    toast('You have been logged out');
+    toast('Sei uscito dal tuo account');
     navigate('/');
   });
 }
@@ -290,7 +294,7 @@ $('#header-search').addEventListener('submit', (e) => {
 });
 
 // =========================================================================
-// Views
+// Pagine
 // =========================================================================
 
 async function viewHome() {
@@ -303,32 +307,32 @@ async function viewHome() {
   appEl.innerHTML = `
   <section class="hero">
     <div class="container">
-      <h1>Find companies you can <em>trust</em>. Read reviews from people like you.</h1>
-      <p class="lead">Real experiences, written by real customers. Search a company, read what others say, then share your own.</p>
+      <h1>Trova aziende di cui ti puoi <em>fidare</em>. Leggi le recensioni di persone come te.</h1>
+      <p class="lead">Esperienze reali, scritte da clienti veri. Cerca un'azienda, leggi cosa ne pensano gli altri e poi racconta la tua.</p>
       <div class="search-xl">
         <form id="hero-search" role="search">
-          <input name="q" placeholder="Search a company or website…" aria-label="Search a company" autocomplete="off">
-          <button class="btn btn-brand">Search</button>
+          <input name="q" placeholder="Cerca un'azienda o un sito web…" aria-label="Cerca un'azienda" autocomplete="off">
+          <button class="btn btn-brand">Cerca</button>
         </form>
         <div class="suggest" id="hero-suggest"></div>
       </div>
       <div class="hero-stats">
-        <div><strong>${totalBiz}</strong>companies listed</div>
-        <div><strong>${cats.length}</strong>categories</div>
-        <div><strong>100%</strong>free for reviewers</div>
+        <div><strong>${totalBiz}</strong>aziende presenti</div>
+        <div><strong>${cats.length}</strong>categorie</div>
+        <div><strong>100%</strong>gratis per chi recensisce</div>
       </div>
     </div>
   </section>
 
   <section class="section container">
-    <div class="section-head"><h2>Explore categories</h2><a href="#/categories">See all →</a></div>
+    <div class="section-head"><h2>Esplora le categorie</h2><a href="#/categories">Vedi tutte →</a></div>
     <div class="cat-grid">${cats.map((c) => `<a class="cat-tile" href="#/category/${enc(c.slug)}">
       <span class="icon">${h(c.icon)}</span><span class="name">${h(c.name)}</span>
-      <span class="muted small">${c.business_count} companies</span></a>`).join('')}</div>
+      <span class="muted small">${companiesCount(c.business_count)}</span></a>`).join('')}</div>
   </section>
 
   <section class="section container">
-    <div class="section-head"><h2>Recent reviews</h2></div>
+    <div class="section-head"><h2>Recensioni recenti</h2></div>
     <div class="review-grid">${recent.reviews.map((r) => `<div class="mini-review">
       <div class="who">${avatar(r.user_name)}<div><a href="#/user/${r.user_id}"><strong>${h(r.user_name)}</strong></a><div class="muted small">${timeAgo(r.created_at)}</div></div></div>
       ${stars(r.rating, 18)}
@@ -339,14 +343,14 @@ async function viewHome() {
   </section>
 
   <section class="section container">
-    <div class="section-head"><h2>Top-rated companies</h2><a href="#/search?sort=score">See more →</a></div>
+    <div class="section-head"><h2>Le aziende più apprezzate</h2><a href="#/search?sort=score">Vedi altre →</a></div>
     ${top.businesses.slice(0, 6).map(bizCard).join('')}
   </section>
 
   <section class="section container">
     <div class="cta-band">
-      <div><h2>Are you a business?</h2><p>List your company for free, reply to reviews and build trust with your customers.</p></div>
-      <a class="btn btn-light" href="#/add-business">List your business</a>
+      <div><h2>Hai un'azienda?</h2><p>Inserisci gratis la tua azienda, rispondi alle recensioni e conquista la fiducia dei tuoi clienti.</p></div>
+      <a class="btn btn-light" href="#/add-business">Inserisci la tua azienda</a>
     </div>
   </section>`;
 
@@ -362,11 +366,11 @@ async function viewHome() {
 async function viewCategories() {
   const cats = await getCategories();
   appEl.innerHTML = `<div class="container page">
-    <h1>Browse by category</h1>
-    <p class="muted">Compare the best companies in every category, ranked by their CandorScore.</p>
+    <h1>Sfoglia per categoria</h1>
+    <p class="muted">Confronta le migliori aziende di ogni categoria, ordinate per CandorScore.</p>
     <div class="cat-grid">${cats.map((c) => `<a class="cat-tile" href="#/category/${enc(c.slug)}">
       <span class="icon">${h(c.icon)}</span><span class="name">${h(c.name)}</span>
-      <span class="muted small">${c.business_count} companies</span></a>`).join('')}</div>
+      <span class="muted small">${companiesCount(c.business_count)}</span></a>`).join('')}</div>
   </div>`;
 }
 
@@ -388,48 +392,48 @@ async function viewSearch({ params, query }) {
     navigate(`${category ? `/category/${enc(category)}` : '/search'}${p.toString() ? '?' + p : ''}`);
   };
 
-  const title = cat ? `Best in ${cat.name}` : q ? `Results for “${q}”` : 'All companies';
+  const title = cat ? `Le migliori in ${cat.name}` : q ? `Risultati per “${q}”` : 'Tutte le aziende';
   appEl.innerHTML = `<div class="container page">
-    <div class="breadcrumbs"><a href="#/">Home</a> › ${cat ? `<a href="#/categories">Categories</a> › ${h(cat.name)}` : 'Search'}</div>
+    <div class="breadcrumbs"><a href="#/">Home</a> › ${cat ? `<a href="#/categories">Categorie</a> › ${h(cat.name)}` : 'Ricerca'}</div>
     <h1>${cat ? h(cat.icon) + ' ' : ''}${h(title)}</h1>
     <div class="search-layout">
       <aside class="filters card">
         <form id="filter-form">
           <div class="filter-group">
-            <h3>Search</h3>
-            <input class="input" name="q" value="${h(q)}" placeholder="Company name or website">
+            <h3>Cerca</h3>
+            <input class="input" name="q" value="${h(q)}" placeholder="Nome o sito dell'azienda">
           </div>
           <div class="filter-group">
-            <h3>Category</h3>
+            <h3>Categoria</h3>
             <select class="input" name="category">
-              <option value="">All categories</option>
+              <option value="">Tutte le categorie</option>
               ${cats.map((c) => `<option value="${h(c.slug)}" ${c.slug === category ? 'selected' : ''}>${h(c.name)}</option>`).join('')}
             </select>
           </div>
           <div class="filter-group">
             <h3>CandorScore</h3>
-            ${[['', 'Any'], ['3', '3.0+'], ['4', '4.0+'], ['4.5', '4.5+']].map(([v, l]) => `<label class="radio-row">
+            ${[['', 'Qualsiasi'], ['3', '3,0+'], ['4', '4,0+'], ['4.5', '4,5+']].map(([v, l]) => `<label class="radio-row">
               <input type="radio" name="minRating" value="${v}" ${String(minRating) === v ? 'checked' : ''}>
               ${v ? stars(Number(v), 14) : ''} ${l}</label>`).join('')}
           </div>
-          <button class="btn" style="width:100%">Apply filters</button>
+          <button class="btn" style="width:100%">Applica filtri</button>
         </form>
       </aside>
       <section>
         <div class="results-head">
-          <span class="muted">${data.total} compan${data.total === 1 ? 'y' : 'ies'} found</span>
-          <label class="small muted">Sort by
+          <span class="muted">${data.total === 1 ? '1 azienda trovata' : `${data.total} aziende trovate`}</span>
+          <label class="small muted">Ordina per
             <select class="input" id="sort" style="width:auto;display:inline-block;padding:6px 10px;margin-left:6px">
-              ${[['relevance', 'Most relevant'], ['score', 'Highest CandorScore'], ['reviews', 'Most reviews'], ['newest', 'Newest'], ['name', 'Name A–Z']]
+              ${[['relevance', 'Più pertinenti'], ['score', 'CandorScore più alto'], ['reviews', 'Più recensioni'], ['newest', 'Più recenti'], ['name', 'Nome A–Z']]
     .map(([v, l]) => `<option value="${v}" ${v === sort ? 'selected' : ''}>${l}</option>`).join('')}
             </select></label>
         </div>
         ${data.businesses.length ? data.businesses.map(bizCard).join('') : `<div class="card empty"><div class="big">🔍</div>
-          <p>No companies match your search.</p></div>`}
+          <p>Nessuna azienda corrisponde alla ricerca.</p></div>`}
         ${pager(data.page, data.pages)}
         <div class="card" style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <span>Can't find the company you're looking for?</span>
-          <a class="btn btn-ghost btn-sm" href="#/add-business${q ? `?name=${enc(q)}` : ''}">Add it to Candorly</a>
+          <span>Non trovi l'azienda che cerchi?</span>
+          <a class="btn btn-ghost btn-sm" href="#/add-business${q ? `?name=${enc(q)}` : ''}">Aggiungila a Candorly</a>
         </div>
       </section>
     </div>
@@ -458,7 +462,7 @@ async function viewBusiness({ params, query }) {
     q: query.q || '',
     page: Number(query.page) || 1,
   };
-  document.title = `${b.name} reviews | Candorly`;
+  document.title = `Recensioni di ${b.name} | Candorly`;
 
   appEl.innerHTML = `
   <section class="biz-hero">
@@ -467,14 +471,14 @@ async function viewBusiness({ params, query }) {
       <div class="biz-hero-inner">
         ${logo(b.name, 'logo-xl')}
         <div class="title">
-          <h1>${h(b.name)} ${b.claimed ? '<span class="pill pill-ok" title="This company has verified ownership of its profile">✓ Claimed profile</span>' : '<span class="pill">Unclaimed profile</span>'}</h1>
-          <div class="muted">Reviews <strong>${total}</strong> · ${h(scoreLabel(b.score))}</div>
-          <div class="big-score">${stars(b.score, 30)} ${b.score != null ? `<span class="num">${b.score.toFixed(1)}</span>` : ''}
-            <a href="#/guidelines" class="small muted" title="How the CandorScore is calculated">ⓘ CandorScore</a></div>
+          <h1>${h(b.name)} ${b.claimed ? '<span class="pill pill-ok" title="Questa azienda ha verificato di essere titolare del profilo">✓ Profilo rivendicato</span>' : '<span class="pill">Profilo non rivendicato</span>'}</h1>
+          <div class="muted">Recensioni <strong>${total}</strong> · ${h(scoreLabel(b.score))}</div>
+          <div class="big-score">${stars(b.score, 30)} ${b.score != null ? `<span class="num">${fmtScore(b.score)}</span>` : ''}
+            <a href="#/guidelines" class="small muted" title="Come viene calcolato il CandorScore">ⓘ CandorScore</a></div>
         </div>
         <div class="biz-actions">
-          ${b.isOwner ? `<a class="btn" href="#/dashboard">Manage reviews</a>` : `<a class="btn btn-brand" href="#/business/${enc(b.slug)}/write">${myReview ? 'Edit your review' : 'Write a review'}</a>`}
-          <a class="btn btn-ghost" href="https://${h(b.domain)}" target="_blank" rel="noopener noreferrer nofollow">Visit ${h(b.domain)} ↗</a>
+          ${b.isOwner ? `<a class="btn" href="#/dashboard">Gestisci le recensioni</a>` : `<a class="btn btn-brand" href="#/business/${enc(b.slug)}/write">${myReview ? 'Modifica la tua recensione' : 'Scrivi una recensione'}</a>`}
+          <a class="btn btn-ghost" href="https://${h(b.domain)}" target="_blank" rel="noopener noreferrer nofollow">Visita ${h(b.domain)} ↗</a>
         </div>
       </div>
     </div>
@@ -483,42 +487,42 @@ async function viewBusiness({ params, query }) {
   <div class="container page">
     <div class="biz-layout">
       <section>
-        ${!b.isOwner && !myReview ? `<div class="write-prompt">${state.me ? avatar(state.me.name) : avatar('You')}
-          <a href="#/business/${enc(b.slug)}/write"><strong>Write a review</strong></a>
-          <div class="prompt-stars">${[1, 2, 3, 4, 5].map((n) => `<a href="#/business/${enc(b.slug)}/write?rating=${n}" aria-label="Rate ${n} star${n > 1 ? 's' : ''}" title="${RATING_LABELS[n]}">
+        ${!b.isOwner && !myReview ? `<div class="write-prompt">${state.me ? avatar(state.me.name) : avatar('Tu')}
+          <a href="#/business/${enc(b.slug)}/write"><strong>Scrivi una recensione</strong></a>
+          <div class="prompt-stars">${[1, 2, 3, 4, 5].map((n) => `<a href="#/business/${enc(b.slug)}/write?rating=${n}" aria-label="Valuta ${starsLabel(n)}" title="${RATING_LABELS[n]}">
             <svg viewBox="0 0 24 24" width="26" height="26"><path d="${STAR_PATH}" fill="#dddce6"/></svg></a>`).join('')}</div>
         </div>` : ''}
         <div class="review-toolbar">
-          <input class="input" id="rv-q" type="search" placeholder="Search reviews…" value="${h(filters.q)}">
-          <select class="input" id="rv-sort" aria-label="Sort reviews">
-            ${[['recent', 'Most recent'], ['useful', 'Most useful'], ['highest', 'Highest rated'], ['lowest', 'Lowest rated']]
+          <input class="input" id="rv-q" type="search" placeholder="Cerca nelle recensioni…" value="${h(filters.q)}">
+          <select class="input" id="rv-sort" aria-label="Ordina le recensioni">
+            ${[['recent', 'Più recenti'], ['useful', 'Più utili'], ['highest', 'Valutazione più alta'], ['lowest', 'Valutazione più bassa']]
     .map(([v, l]) => `<option value="${v}" ${v === filters.sort ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         </div>
-        <div id="reviews"><div class="loading">Loading reviews…</div></div>
+        <div id="reviews"><div class="loading">Caricamento delle recensioni…</div></div>
       </section>
 
       <aside class="sidebar">
         <div class="card">
-          <h3>Rating breakdown</h3>
-          <p class="muted small">Tick stars to filter the reviews.</p>
+          <h3>Distribuzione delle valutazioni</h3>
+          <p class="muted small">Seleziona le stelle per filtrare le recensioni.</p>
           ${[5, 4, 3, 2, 1].map((n) => `<label class="dist-row">
             <input type="checkbox" value="${n}" class="star-filter" ${filters.stars.includes(String(n)) ? 'checked' : ''}>
-            <span>${n}-star</span>
+            <span>${starsLabel(n)}</span>
             <span class="dist-bar"><span style="width:${pct(b.distribution[n])}%;background:${STAR_COLORS[n]}"></span></span>
             <span class="pct">${pct(b.distribution[n])}%</span>
           </label>`).join('')}
         </div>
         <div class="card">
-          <h3>About ${h(b.name)}</h3>
-          ${b.description ? `<p>${h(b.description)}</p>` : '<p class="muted">No description yet.</p>'}
+          <h3>Informazioni su ${h(b.name)}</h3>
+          ${b.description ? `<p>${h(b.description)}</p>` : '<p class="muted">Ancora nessuna descrizione.</p>'}
           <p class="small muted">${h(b.category_icon)} ${h(b.category_name)}${b.location ? `<br>📍 ${h(b.location)}` : ''}<br>🌐 ${h(b.domain)}</p>
-          ${b.negativeReplyRate != null ? `<p class="small"><strong>Replied to ${b.negativeReplyRate}%</strong> of negative reviews</p>` : ''}
+          ${b.negativeReplyRate != null ? `<p class="small"><strong>Ha risposto al ${b.negativeReplyRate}%</strong> delle recensioni negative</p>` : ''}
         </div>
         ${!b.claimed ? `<div class="card">
-          <h3>Is this your company?</h3>
-          <p class="small muted">Claim this profile to reply to reviews and see your stats. You'll need an email address at <strong>${h(b.domain)}</strong>.</p>
-          <button class="btn btn-ghost btn-sm" id="claim-btn">Claim this profile</button>
+          <h3>È la tua azienda?</h3>
+          <p class="small muted">Rivendica questo profilo per rispondere alle recensioni e vedere le statistiche. Ti servirà un indirizzo email <strong>@${h(b.domain)}</strong>.</p>
+          <button class="btn btn-ghost btn-sm" id="claim-btn">Rivendica il profilo</button>
         </div>` : ''}
       </aside>
     </div>
@@ -538,9 +542,9 @@ async function viewBusiness({ params, query }) {
     const p = new URLSearchParams({ stars: filters.stars.join(','), sort: filters.sort, q: filters.q, page: filters.page });
     const data = await api('GET', `/api/businesses/${enc(b.slug)}/reviews?${p}`);
     const filtered = filters.stars.length || filters.q;
-    box.innerHTML = `${filtered ? `<p class="muted small">${data.total} matching review${data.total === 1 ? '' : 's'} · <button class="btn-link" id="clear-filters">Clear filters</button></p>` : ''}
+    box.innerHTML = `${filtered ? `<p class="muted small">${data.total === 1 ? '1 recensione corrispondente' : `${data.total} recensioni corrispondenti`} · <button class="btn-link" id="clear-filters">Rimuovi filtri</button></p>` : ''}
       ${data.reviews.length ? data.reviews.map((r) => reviewCard(r, { canReply: b.isOwner })).join('')
-    : `<div class="card empty"><div class="big">💬</div><p>${filtered ? 'No reviews match these filters.' : 'No reviews yet. Be the first to share your experience!'}</p></div>`}
+    : `<div class="card empty"><div class="big">💬</div><p>${filtered ? 'Nessuna recensione corrisponde ai filtri.' : 'Ancora nessuna recensione. Scrivi tu la prima!'}</p></div>`}
       ${pager(data.page, data.pages)}`;
     $('#clear-filters')?.addEventListener('click', () => {
       filters.stars = []; filters.q = ''; filters.page = 1;
@@ -568,27 +572,26 @@ async function viewBusiness({ params, query }) {
     try {
       await api('POST', `/api/businesses/${enc(b.slug)}/claim`);
       state.me = (await api('GET', '/api/me')).user;
-      toast('Profile claimed! You can now reply to reviews.');
+      toast('Profilo rivendicato! Ora puoi rispondere alle recensioni.');
       router();
     } catch (err) { toast(err.message, 'error'); }
   });
 
-  appEl.reloadReviews = loadReviews;
   await loadReviews();
 }
 
 async function viewWriteStart() {
   appEl.innerHTML = `<div class="container page">
     <div class="medium" style="margin-top:0">
-      <h1>Write a review</h1>
-      <p class="muted">Find the company you want to review. Your honest experience helps others choose and helps companies improve.</p>
+      <h1>Scrivi una recensione</h1>
+      <p class="muted">Cerca l'azienda che vuoi recensire. La tua esperienza sincera aiuta gli altri a scegliere e le aziende a migliorare.</p>
       <div class="search-xl" style="max-width:none">
-        <form id="write-search" role="search"><input name="q" placeholder="Search a company or website…" aria-label="Search a company" autocomplete="off" autofocus>
-        <button class="btn btn-brand">Search</button></form>
+        <form id="write-search" role="search"><input name="q" placeholder="Cerca un'azienda o un sito web…" aria-label="Cerca un'azienda" autocomplete="off" autofocus>
+        <button class="btn btn-brand">Cerca</button></form>
         <div class="suggest" id="write-suggest"></div>
       </div>
-      <p class="small muted" style="margin-top:18px">Can't find it? <a href="#/add-business">Add the company to Candorly</a> and be the first to review it.</p>
-      <h2 style="margin-top:36px">Popular companies</h2>
+      <p class="small muted" style="margin-top:18px">Non la trovi? <a href="#/add-business">Aggiungi l'azienda a Candorly</a> e scrivi tu la prima recensione.</p>
+      <h2 style="margin-top:36px">Aziende popolari</h2>
       <div id="popular"></div>
     </div>
   </div>`;
@@ -598,7 +601,7 @@ async function viewWriteStart() {
   const { businesses } = await api('GET', '/api/businesses?sort=reviews');
   $('#popular').innerHTML = businesses.slice(0, 6).map((b) => `<a class="biz-card" href="#/business/${enc(b.slug)}/write">${logo(b.name)}
     <div class="info"><div class="name">${h(b.name)}</div><div class="domain">${h(b.domain)}</div></div>
-    <span class="btn btn-ghost btn-sm">Review</span></a>`).join('');
+    <span class="btn btn-ghost btn-sm">Recensisci</span></a>`).join('');
 }
 
 async function viewWrite({ params, query }) {
@@ -606,8 +609,8 @@ async function viewWrite({ params, query }) {
   const { business: b, myReview } = await api('GET', `/api/businesses/${enc(params.slug)}`);
   if (b.isOwner) {
     appEl.innerHTML = `<div class="container"><div class="card narrow empty"><div class="big">🙅</div>
-      <h2>You manage this business</h2><p>To keep reviews fair, business owners can't review their own company.</p>
-      <a class="btn" href="#/business/${enc(b.slug)}">Back to ${h(b.name)}</a></div></div>`;
+      <h2>Gestisci questa azienda</h2><p>Per garantire recensioni imparziali, i titolari non possono recensire la propria azienda.</p>
+      <a class="btn" href="#/business/${enc(b.slug)}">Torna a ${h(b.name)}</a></div></div>`;
     return;
   }
   let rating = myReview?.rating || Number(query.rating) || 0;
@@ -616,40 +619,40 @@ async function viewWrite({ params, query }) {
   appEl.innerHTML = `<div class="container page"><div class="medium" style="margin-top:0">
     <div class="card">
       <div class="biz-chip">${logo(b.name)}<div><strong>${h(b.name)}</strong><div class="muted small">${h(b.domain)}</div></div>
-        <a class="small" style="margin-left:auto" href="#/business/${enc(b.slug)}">Back to reviews</a></div>
-      <h1 style="font-size:1.7rem">${myReview ? 'Edit your review' : 'Rate your recent experience'}</h1>
-      ${myReview?.status === 'hidden' ? '<div class="form-error">This review was hidden by moderators. Editing it will not make it public again automatically.</div>' : ''}
+        <a class="small" style="margin-left:auto" href="#/business/${enc(b.slug)}">Torna alle recensioni</a></div>
+      <h1 style="font-size:1.7rem">${myReview ? 'Modifica la tua recensione' : 'Valuta la tua esperienza recente'}</h1>
+      ${myReview?.status === 'hidden' ? '<div class="form-error">Questa recensione è stata nascosta dai moderatori. Modificarla non la renderà di nuovo pubblica automaticamente.</div>' : ''}
       <form id="review-form" novalidate>
         <div class="form-error" id="form-error" role="alert"></div>
         <div class="field">
-          <label id="rating-label">Your rating</label>
+          <label id="rating-label">La tua valutazione</label>
           <div class="star-picker" role="radiogroup" aria-labelledby="rating-label">
-            ${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}: ${RATING_LABELS[n]}">
+            ${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-star="${n}" aria-label="${starsLabel(n)}: ${RATING_LABELS[n]}">
               <svg viewBox="0 0 24 24" width="40" height="40"><path d="${STAR_PATH}" fill="#dddce6"/></svg></button>`).join('')}
             <span class="label" id="star-label"></span>
           </div>
         </div>
         <div class="field">
-          <label for="f-body">Tell us more about your experience</label>
-          <textarea class="input" id="f-body" name="body" maxlength="4000" placeholder="What did you like or dislike? What is this company doing well, or how can they improve? Be honest, helpful and constructive.">${h(myReview?.body || '')}</textarea>
+          <label for="f-body">Raccontaci la tua esperienza</label>
+          <textarea class="input" id="f-body" name="body" maxlength="4000" placeholder="Cosa ti è piaciuto e cosa no? In cosa è brava questa azienda e cosa potrebbe migliorare? Sii sincero, utile e costruttivo.">${h(myReview?.body || '')}</textarea>
           <div class="char-count" id="body-count"></div>
         </div>
         <div class="field">
-          <label for="f-title">Give your review a title</label>
-          <input class="input" id="f-title" name="title" maxlength="100" placeholder="What's important for people to know?" value="${h(myReview?.title || '')}">
+          <label for="f-title">Dai un titolo alla tua recensione</label>
+          <input class="input" id="f-title" name="title" maxlength="100" placeholder="Qual è la cosa più importante da sapere?" value="${h(myReview?.title || '')}">
         </div>
         <div class="field">
-          <label for="f-date">Date of experience</label>
+          <label for="f-date">Data dell'esperienza</label>
           <input class="input" id="f-date" name="experienceDate" type="date" max="${today}" value="${h(myReview?.experience_date || '')}" style="max-width:220px">
         </div>
         <ul class="tips muted">
-          <li>Write about your own genuine experience only.</li>
-          <li>Don't include personal details like phone numbers or order IDs.</li>
-          <li>Reviews that break our <a href="#/guidelines">guidelines</a> may be removed.</li>
+          <li>Racconta solo la tua esperienza personale e reale.</li>
+          <li>Non inserire dati personali come numeri di telefono o numeri d'ordine.</li>
+          <li>Le recensioni che violano le nostre <a href="#/guidelines">linee guida</a> possono essere rimosse.</li>
         </ul>
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
-          <a class="btn btn-ghost" href="#/business/${enc(b.slug)}">Cancel</a>
-          <button class="btn btn-brand" type="submit">${myReview ? 'Update review' : 'Submit review'}</button>
+          <a class="btn btn-ghost" href="#/business/${enc(b.slug)}">Annulla</a>
+          <button class="btn btn-brand" type="submit">${myReview ? 'Aggiorna la recensione' : 'Pubblica la recensione'}</button>
         </div>
       </form>
     </div></div></div>`;
@@ -661,7 +664,7 @@ async function viewWrite({ params, query }) {
       $('path', btn).setAttribute('fill', v <= n ? STAR_COLORS[n] : '#dddce6');
       btn.setAttribute('aria-checked', String(v === rating));
     });
-    $('#star-label').textContent = n ? RATING_LABELS[n] : 'Select a rating';
+    $('#star-label').textContent = n ? RATING_LABELS[n] : 'Scegli una valutazione';
   };
   $$('[data-star]', picker).forEach((btn) => {
     const n = Number(btn.dataset.star);
@@ -676,7 +679,8 @@ async function viewWrite({ params, query }) {
   const counter = () => {
     const len = body.value.trim().length;
     const c = $('#body-count');
-    c.textContent = len < 20 ? `${20 - len} more characters needed` : `${len} / 4000`;
+    const missing = 20 - len;
+    c.textContent = len < 20 ? (missing === 1 ? 'Manca ancora 1 carattere' : `Mancano ancora ${missing} caratteri`) : `${len} / 4000`;
     c.classList.toggle('bad', len > 0 && len < 20);
   };
   body.addEventListener('input', counter);
@@ -688,12 +692,12 @@ async function viewWrite({ params, query }) {
     const err = $('#form-error');
     err.textContent = '';
     const payload = { rating, title: f.title.value, body: f.body.value, experienceDate: f.experienceDate.value };
-    if (!rating) { err.textContent = 'Please select a star rating.'; return; }
+    if (!rating) { err.textContent = 'Scegli una valutazione in stelle.'; return; }
     const btn = $('button[type=submit]', f);
     btn.disabled = true;
     try {
       const res = await api('POST', `/api/businesses/${enc(b.slug)}/reviews`, payload);
-      toast(res.updated ? 'Your review has been updated.' : 'Thanks! Your review is now live.');
+      toast(res.updated ? 'La tua recensione è stata aggiornata.' : 'Grazie! La tua recensione è online.');
       navigate(`/business/${enc(b.slug)}`);
     } catch (ex) {
       err.textContent = ex.message;
@@ -707,22 +711,22 @@ function authForm(mode, query) {
   const isLogin = mode === 'login';
   const next = query.next && query.next.startsWith('/') ? query.next : '/';
   appEl.innerHTML = `<div class="container"><div class="card narrow">
-    <h1 style="font-size:1.8rem">${isLogin ? 'Welcome back' : 'Create your account'}</h1>
-    <p class="muted">${isLogin ? 'Log in to write reviews, vote and reply.' : 'Join Candorly to share your experiences. It\'s free.'}</p>
+    <h1 style="font-size:1.8rem">${isLogin ? 'Bentornato' : 'Crea il tuo account'}</h1>
+    <p class="muted">${isLogin ? 'Accedi per scrivere recensioni, votare e rispondere.' : 'Unisciti a Candorly per raccontare le tue esperienze. È gratis.'}</p>
     <form id="auth-form" novalidate>
       <div class="form-error" id="form-error" role="alert"></div>
-      ${isLogin ? '' : `<div class="field"><label for="a-name">Display name</label><input class="input" id="a-name" name="name" autocomplete="name" placeholder="e.g. Alex B." required></div>`}
+      ${isLogin ? '' : `<div class="field"><label for="a-name">Nome visualizzato</label><input class="input" id="a-name" name="name" autocomplete="name" placeholder="es. Marco R." required></div>`}
       <div class="field"><label for="a-email">Email</label><input class="input" id="a-email" name="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="a-pw">Password</label><input class="input" id="a-pw" name="password" type="password" autocomplete="${isLogin ? 'current-password' : 'new-password'}" required minlength="8">
-        ${isLogin ? '' : '<div class="hint">At least 8 characters.</div>'}</div>
-      ${isLogin ? '' : `<div class="field"><label for="a-country">Country</label><select class="input" id="a-country" name="country">
-        <option value="">Prefer not to say</option>${['GB', 'IE', 'US', 'CA', 'AU', 'DE', 'FR', 'IT', 'ES', 'NL', 'PT', 'BE', 'AT', 'SE', 'DK', 'NO', 'FI', 'PL', 'CH']
-    .map((c) => `<option value="${c}">${flag(c)} ${c}</option>`).join('')}</select></div>`}
-      <button class="btn btn-brand" style="width:100%">${isLogin ? 'Log in' : 'Create account'}</button>
+        ${isLogin ? '' : '<div class="hint">Almeno 8 caratteri.</div>'}</div>
+      ${isLogin ? '' : `<div class="field"><label for="a-country">Paese</label><select class="input" id="a-country" name="country">
+        <option value="">Preferisco non dirlo</option>${['IT', 'CH', 'SM', 'VA', 'FR', 'DE', 'AT', 'ES', 'PT', 'BE', 'NL', 'GB', 'IE', 'US', 'CA', 'AU', 'SE', 'DK', 'PL']
+    .map((c) => `<option value="${c}" ${c === 'IT' ? 'selected' : ''}>${flag(c)} ${c}</option>`).join('')}</select></div>`}
+      <button class="btn btn-brand" style="width:100%">${isLogin ? 'Accedi' : 'Crea account'}</button>
     </form>
     <p class="small muted" style="margin-top:18px;text-align:center">${isLogin
-    ? `New to Candorly? <a href="#/signup?next=${enc(next)}">Create an account</a>`
-    : `Already have an account? <a href="#/login?next=${enc(next)}">Log in</a>`}</p>
+    ? `Sei nuovo su Candorly? <a href="#/signup?next=${enc(next)}">Crea un account</a>`
+    : `Hai già un account? <a href="#/login?next=${enc(next)}">Accedi</a>`}</p>
     ${isLogin ? '<p class="small muted" style="text-align:center">Demo: <code>demo@candorly.test</code> / <code>password123</code></p>' : ''}
   </div></div>`;
 
@@ -737,7 +741,7 @@ function authForm(mode, query) {
       const { user } = await api('POST', `/api/auth/${isLogin ? 'login' : 'signup'}`, payload);
       state.me = user;
       renderNav();
-      toast(isLogin ? `Welcome back, ${user.name}!` : 'Welcome to Candorly!');
+      toast(isLogin ? `Bentornato, ${user.name}!` : 'Benvenuto su Candorly!');
       navigate(next);
     } catch (err) {
       $('#form-error').textContent = err.message;
@@ -752,21 +756,21 @@ const viewSignup = ({ query }) => authForm('signup', query);
 async function viewUser({ params }) {
   const { user, reviews, usefulTotal } = await api('GET', `/api/users/${enc(params.id)}`);
   document.title = `${user.name} | Candorly`;
-  const avg = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : '–';
+  const avg = reviews.length ? fmtScore(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) : '–';
   appEl.innerHTML = `<div class="container page">
     <div class="profile-head">${avatar(user.name, 'avatar-lg')}
       <div><h1 style="margin:0">${h(user.name)}</h1>
-      <div class="muted">${flag(user.country)} ${h(user.country)} · Member since ${formatDate(user.created_at)}</div></div>
+      <div class="muted">${flag(user.country)} ${h(user.country)} · Iscritto dal ${formatDate(user.created_at)}</div></div>
     </div>
     <div class="stat-row">
-      <div class="stat"><div class="k">Reviews</div><div class="v">${reviews.length}</div></div>
-      <div class="stat"><div class="k">Average rating given</div><div class="v">${avg}</div></div>
-      <div class="stat"><div class="k">Useful votes received</div><div class="v">${usefulTotal}</div></div>
+      <div class="stat"><div class="k">Recensioni</div><div class="v">${reviews.length}</div></div>
+      <div class="stat"><div class="k">Valutazione media data</div><div class="v">${avg}</div></div>
+      <div class="stat"><div class="k">Voti «Utile» ricevuti</div><div class="v">${usefulTotal}</div></div>
     </div>
-    <h2>${user.isSelf ? 'Your reviews' : `Reviews by ${h(user.name)}`}</h2>
+    <h2>${user.isSelf ? 'Le tue recensioni' : `Recensioni di ${h(user.name)}`}</h2>
     <div style="max-width:800px">
       ${reviews.length ? reviews.map((r) => reviewCard(r, { showBusiness: true })).join('')
-    : `<div class="card empty"><div class="big">✍️</div><p>No reviews yet.</p>${user.isSelf ? '<a class="btn btn-brand" href="#/write">Write your first review</a>' : ''}</div>`}
+    : `<div class="card empty"><div class="big">✍️</div><p>Ancora nessuna recensione.</p>${user.isSelf ? '<a class="btn btn-brand" href="#/write">Scrivi la tua prima recensione</a>' : ''}</div>`}
     </div>
   </div>`;
 }
@@ -776,32 +780,32 @@ async function viewDashboard() {
   const { businesses } = await api('GET', '/api/dashboard');
   if (!businesses.length) {
     appEl.innerHTML = `<div class="container page"><div class="card medium">
-      <h1>Business dashboard</h1>
-      <p>You don't manage any businesses yet. Here's how to get started:</p>
+      <h1>Dashboard aziendale</h1>
+      <p>Non gestisci ancora nessuna azienda. Ecco come iniziare:</p>
       <ol class="prose">
-        <li><strong>Find your company</strong> on Candorly, or <a href="#/add-business">add it</a> if it's not listed yet.</li>
-        <li>On your company's page, click <strong>“Claim this profile”</strong>.</li>
-        <li>You must be logged in with an email address at your company's domain (e.g. <code>you@yourcompany.com</code> for <code>yourcompany.com</code>).</li>
+        <li><strong>Trova la tua azienda</strong> su Candorly, oppure <a href="#/add-business">aggiungila</a> se non è ancora presente.</li>
+        <li>Nella pagina della tua azienda, clicca <strong>«Rivendica il profilo»</strong>.</li>
+        <li>Devi aver effettuato l'accesso con un indirizzo email del dominio della tua azienda (es. <code>tu@tuaazienda.it</code> per <code>tuaazienda.it</code>).</li>
       </ol>
-      <p class="muted small">Once claimed, you can reply publicly to reviews and track your rating over time.</p>
-      <a class="btn" href="#/search">Find your company</a>
+      <p class="muted small">Una volta rivendicato il profilo, potrai rispondere pubblicamente alle recensioni e seguire l'andamento della tua valutazione.</p>
+      <a class="btn" href="#/search">Trova la tua azienda</a>
     </div></div>`;
     return;
   }
   appEl.innerHTML = `<div class="container page">
-    <h1>Business dashboard</h1>
+    <h1>Dashboard aziendale</h1>
     ${businesses.map((b) => `<section class="card dash-biz">
       <div class="dash-biz-head">${logo(b.name)}<div class="grow"><h2 style="margin:0">${h(b.name)}</h2><span class="muted">${h(b.domain)}</span></div>
-        <a class="btn btn-ghost btn-sm" href="#/business/${enc(b.slug)}">View public page</a></div>
+        <a class="btn btn-ghost btn-sm" href="#/business/${enc(b.slug)}">Vedi la pagina pubblica</a></div>
       <div class="stat-row">
-        <div class="stat"><div class="k">CandorScore</div><div class="v">${b.score != null ? b.score.toFixed(1) : '–'}</div>${stars(b.score, 14)}</div>
-        <div class="stat"><div class="k">Total reviews</div><div class="v">${b.review_count}</div></div>
-        <div class="stat"><div class="k">Last 30 days</div><div class="v">${b.last30Count}</div><span class="small muted">${b.last30Avg != null ? `avg ${b.last30Avg}★` : 'no new reviews'}</span></div>
-        <div class="stat"><div class="k">Reply rate</div><div class="v">${b.replyRate != null ? b.replyRate + '%' : '–'}</div></div>
+        <div class="stat"><div class="k">CandorScore</div><div class="v">${b.score != null ? fmtScore(b.score) : '–'}</div>${stars(b.score, 14)}</div>
+        <div class="stat"><div class="k">Recensioni totali</div><div class="v">${b.review_count}</div></div>
+        <div class="stat"><div class="k">Ultimi 30 giorni</div><div class="v">${b.last30Count}</div><span class="small muted">${b.last30Avg != null ? `media ${fmtScore(b.last30Avg)}★` : 'nessuna nuova recensione'}</span></div>
+        <div class="stat"><div class="k">Tasso di risposta</div><div class="v">${b.replyRate != null ? b.replyRate + '%' : '–'}</div></div>
       </div>
-      <h3>Awaiting your reply (${b.awaiting.length}${b.awaiting.length === 20 ? '+' : ''})</h3>
-      <p class="muted small">Lowest ratings first. Replying to negative reviews shows customers you care.</p>
-      ${b.awaiting.length ? b.awaiting.map((r) => reviewCard(r, { canReply: true })).join('') : '<p class="muted">🎉 You\'re all caught up.</p>'}
+      <h3>In attesa di risposta (${b.awaiting.length}${b.awaiting.length === 20 ? '+' : ''})</h3>
+      <p class="muted small">Prima le valutazioni più basse. Rispondere alle recensioni negative dimostra ai clienti che tieni a loro.</p>
+      ${b.awaiting.length ? b.awaiting.map((r) => reviewCard(r, { canReply: true })).join('') : '<p class="muted">🎉 Hai risposto a tutte le recensioni.</p>'}
     </section>`).join('')}
   </div>`;
 }
@@ -809,42 +813,42 @@ async function viewDashboard() {
 async function viewAdmin({ query }) {
   if (!requireLogin('/admin')) return;
   if (state.me.role !== 'admin') {
-    appEl.innerHTML = '<div class="container"><div class="card narrow empty"><div class="big">🔒</div><h2>Moderators only</h2><p>You don\'t have access to this page.</p></div></div>';
+    appEl.innerHTML = '<div class="container"><div class="card narrow empty"><div class="big">🔒</div><h2>Solo per i moderatori</h2><p>Non hai accesso a questa pagina.</p></div></div>';
     return;
   }
   const tab = query.tab === 'hidden' ? 'hidden' : 'reported';
   const { flagged, hidden, stats } = await api('GET', '/api/admin/reports');
   const list = tab === 'hidden' ? hidden : flagged;
   appEl.innerHTML = `<div class="container page">
-    <h1>Moderation</h1>
+    <h1>Moderazione</h1>
     <div class="stat-row">
-      <div class="stat"><div class="k">Users</div><div class="v">${stats.users}</div></div>
-      <div class="stat"><div class="k">Businesses</div><div class="v">${stats.businesses}</div></div>
-      <div class="stat"><div class="k">Reviews</div><div class="v">${stats.reviews}</div></div>
-      <div class="stat"><div class="k">Open reports</div><div class="v">${stats.open_reports}</div></div>
+      <div class="stat"><div class="k">Utenti</div><div class="v">${stats.users}</div></div>
+      <div class="stat"><div class="k">Aziende</div><div class="v">${stats.businesses}</div></div>
+      <div class="stat"><div class="k">Recensioni</div><div class="v">${stats.reviews}</div></div>
+      <div class="stat"><div class="k">Segnalazioni aperte</div><div class="v">${stats.open_reports}</div></div>
     </div>
     <div class="tabs">
-      <button class="${tab === 'reported' ? 'active' : ''}" data-tab="reported">Reported (${flagged.length})</button>
-      <button class="${tab === 'hidden' ? 'active' : ''}" data-tab="hidden">Hidden (${hidden.length})</button>
+      <button class="${tab === 'reported' ? 'active' : ''}" data-tab="reported">Segnalate (${flagged.length})</button>
+      <button class="${tab === 'hidden' ? 'active' : ''}" data-tab="hidden">Nascoste (${hidden.length})</button>
     </div>
     <div style="max-width:820px">
       ${list.length ? list.map((r) => `${reviewCard(r, { showBusiness: true, admin: true })
     .replace('<div class="reply-slot"></div>', `
-        ${r.reports ? `<div class="report-box"><strong>${r.reports.length} report${r.reports.length > 1 ? 's' : ''}</strong> · written by <a href="#/user/${r.user_id}">${h(r.user_name)}</a>
-          <ul>${r.reports.map((p) => `<li><strong>${h(p.reason)}</strong> by ${h(p.reporter)}${p.details ? `: “${h(p.details)}”` : ''} <span class="muted">(${timeAgo(p.created_at)})</span></li>`).join('')}</ul></div>` : ''}
+        ${r.reports ? `<div class="report-box"><strong>${plural(r.reports.length, 'segnalazione', 'segnalazioni')}</strong> · scritta da <a href="#/user/${r.user_id}">${h(r.user_name)}</a>
+          <ul>${r.reports.map((p) => `<li><strong>${h(p.reason)}</strong>, segnalata da ${h(p.reporter)}${p.details ? `: “${h(p.details)}”` : ''} <span class="muted">(${timeAgo(p.created_at)})</span></li>`).join('')}</ul></div>` : ''}
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
           ${tab === 'hidden'
-    ? `<button class="btn btn-sm" data-mod="restore" data-id="${r.id}">Restore</button>`
-    : `<button class="btn btn-ghost btn-sm" data-mod="dismiss" data-id="${r.id}">Dismiss reports</button><button class="btn btn-danger btn-sm" data-mod="hide" data-id="${r.id}">Hide review</button>`}
+    ? `<button class="btn btn-sm" data-mod="restore" data-id="${r.id}">Ripristina</button>`
+    : `<button class="btn btn-ghost btn-sm" data-mod="dismiss" data-id="${r.id}">Ignora le segnalazioni</button><button class="btn btn-danger btn-sm" data-mod="hide" data-id="${r.id}">Nascondi la recensione</button>`}
         </div><div class="reply-slot"></div>`)}`).join('')
-    : `<div class="card empty"><div class="big">✅</div><p>${tab === 'hidden' ? 'No hidden reviews.' : 'No open reports. Nice and quiet.'}</p></div>`}
+    : `<div class="card empty"><div class="big">✅</div><p>${tab === 'hidden' ? 'Nessuna recensione nascosta.' : 'Nessuna segnalazione aperta. Tutto tranquillo.'}</p></div>`}
     </div>
   </div>`;
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => navigate(`/admin${b.dataset.tab === 'hidden' ? '?tab=hidden' : ''}`)));
   $$('[data-mod]').forEach((b) => b.addEventListener('click', async () => {
     try {
       await api('POST', `/api/admin/reviews/${b.dataset.id}/moderate`, { action: b.dataset.mod });
-      toast({ hide: 'Review hidden', dismiss: 'Reports dismissed', restore: 'Review restored' }[b.dataset.mod]);
+      toast({ hide: 'Recensione nascosta', dismiss: 'Segnalazioni ignorate', restore: 'Recensione ripristinata' }[b.dataset.mod]);
       router();
     } catch (err) { toast(err.message, 'error'); }
   }));
@@ -854,18 +858,18 @@ async function viewAddBusiness({ query }) {
   if (!requireLogin()) return;
   const cats = await getCategories();
   appEl.innerHTML = `<div class="container page"><div class="card medium" style="margin-top:0">
-    <h1>Add a company</h1>
-    <p class="muted">Can't find a company on Candorly? Add it so you and others can review it. Anyone can add a company; owners can claim it later.</p>
+    <h1>Aggiungi un'azienda</h1>
+    <p class="muted">Non trovi un'azienda su Candorly? Aggiungila, così tu e gli altri potrete recensirla. Chiunque può aggiungere un'azienda; i titolari possono rivendicarla in seguito.</p>
     <form id="biz-form" novalidate>
       <div class="form-error" id="form-error" role="alert"></div>
-      <div class="field"><label for="b-name">Company name</label><input class="input" id="b-name" name="name" value="${h(query.name || '')}" required maxlength="80"></div>
-      <div class="field"><label for="b-domain">Website</label><input class="input" id="b-domain" name="domain" placeholder="example.com" required>
-        <div class="hint">We use the website to make sure each company is only listed once.</div></div>
-      <div class="field"><label for="b-cat">Category</label><select class="input" id="b-cat" name="category" required>
-        <option value="">Choose a category…</option>${cats.map((c) => `<option value="${h(c.slug)}">${h(c.icon)} ${h(c.name)}</option>`).join('')}</select></div>
-      <div class="field"><label for="b-loc">Location <span class="muted">(optional)</span></label><input class="input" id="b-loc" name="location" maxlength="80" placeholder="City, Country"></div>
-      <div class="field"><label for="b-desc">Short description <span class="muted">(optional)</span></label><textarea class="input" id="b-desc" name="description" maxlength="500" style="min-height:90px"></textarea></div>
-      <div style="display:flex;justify-content:flex-end;gap:10px"><a class="btn btn-ghost" href="#/">Cancel</a><button class="btn btn-brand">Add company</button></div>
+      <div class="field"><label for="b-name">Nome dell'azienda</label><input class="input" id="b-name" name="name" value="${h(query.name || '')}" required maxlength="80"></div>
+      <div class="field"><label for="b-domain">Sito web</label><input class="input" id="b-domain" name="domain" placeholder="esempio.it" required>
+        <div class="hint">Usiamo il sito web per assicurarci che ogni azienda compaia una sola volta.</div></div>
+      <div class="field"><label for="b-cat">Categoria</label><select class="input" id="b-cat" name="category" required>
+        <option value="">Scegli una categoria…</option>${cats.map((c) => `<option value="${h(c.slug)}">${h(c.icon)} ${h(c.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="b-loc">Località <span class="muted">(facoltativa)</span></label><input class="input" id="b-loc" name="location" maxlength="80" placeholder="es. Milano"></div>
+      <div class="field"><label for="b-desc">Breve descrizione <span class="muted">(facoltativa)</span></label><textarea class="input" id="b-desc" name="description" maxlength="500" style="min-height:90px"></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px"><a class="btn btn-ghost" href="#/">Annulla</a><button class="btn btn-brand">Aggiungi l'azienda</button></div>
     </form>
   </div></div>`;
   $('#biz-form').addEventListener('submit', async (e) => {
@@ -875,11 +879,11 @@ async function viewAddBusiness({ query }) {
     try {
       const { slug } = await api('POST', '/api/businesses', Object.fromEntries(new FormData(e.target)));
       state.categories = null;
-      toast('Company added! Be the first to review it.');
+      toast('Azienda aggiunta! Scrivi tu la prima recensione.');
       navigate(`/business/${enc(slug)}`);
     } catch (ex) {
       if (ex.status === 409 && ex.data.slug) {
-        err.innerHTML = `${h(ex.message)}. <a href="#/business/${enc(ex.data.slug)}">Go to its page →</a>`;
+        err.innerHTML = `${h(ex.message)}. <a href="#/business/${enc(ex.data.slug)}">Vai alla sua pagina →</a>`;
       } else err.textContent = ex.message;
     }
   });
@@ -887,28 +891,28 @@ async function viewAddBusiness({ query }) {
 
 function viewGuidelines() {
   appEl.innerHTML = `<div class="container page"><div class="card medium prose" style="margin-top:0">
-    <h1>How Candorly works</h1>
-    <p>Candorly is an open review platform. Anyone with an account can review any company, and every company can respond publicly.</p>
-    <h2>The CandorScore</h2>
-    <p>Each company gets a CandorScore from 1.0 to 5.0. It is a <strong>Bayesian average</strong> of all published star ratings: we add three “neutral” 3.5-star ratings to every company's total, so a company with one 5-star review doesn't outrank a company with hundreds of excellent reviews. The more reviews a company has, the closer the score gets to its true average.</p>
+    <h1>Come funziona Candorly</h1>
+    <p>Candorly è una piattaforma di recensioni aperta. Chiunque abbia un account può recensire qualsiasi azienda, e ogni azienda può rispondere pubblicamente.</p>
+    <h2>Il CandorScore</h2>
+    <p>Ogni azienda riceve un CandorScore da 1,0 a 5,0. È una <strong>media bayesiana</strong> di tutte le valutazioni pubblicate: al totale di ogni azienda aggiungiamo tre valutazioni «neutre» da 3,5 stelle, così un'azienda con una sola recensione da 5 stelle non supera un'azienda con centinaia di ottime recensioni. Più recensioni ha un'azienda, più il punteggio si avvicina alla sua media reale.</p>
     <ul>
-      <li><strong>4.5–5.0</strong> Excellent</li><li><strong>3.8–4.4</strong> Great</li><li><strong>2.8–3.7</strong> Average</li><li><strong>1.8–2.7</strong> Poor</li><li><strong>1.0–1.7</strong> Bad</li>
+      <li><strong>4,5–5,0</strong> Eccellente</li><li><strong>3,8–4,4</strong> Ottimo</li><li><strong>2,8–3,7</strong> Nella media</li><li><strong>1,8–2,7</strong> Scarso</li><li><strong>1,0–1,7</strong> Pessimo</li>
     </ul>
-    <h2>Review guidelines</h2>
+    <h2>Linee guida per le recensioni</h2>
     <ul>
-      <li>Reviews must be based on a genuine, first-hand experience.</li>
-      <li>One review per person per company. You can edit or delete it at any time.</li>
-      <li>No hate speech, threats, personal information or advertising.</li>
-      <li>Business owners can't review their own company, and can't pay for, delete or edit reviews.</li>
+      <li>Le recensioni devono basarsi su un'esperienza reale e personale.</li>
+      <li>Una sola recensione per persona e per azienda. Puoi modificarla o eliminarla in qualsiasi momento.</li>
+      <li>Niente incitamento all'odio, minacce, dati personali o pubblicità.</li>
+      <li>I titolari non possono recensire la propria azienda, né pagare, eliminare o modificare le recensioni.</li>
     </ul>
-    <h2>Reporting & moderation</h2>
-    <p>Anyone can report a review they believe breaks these guidelines. Our moderators review every report and can hide reviews that break the rules. Hidden reviews no longer count toward the CandorScore.</p>
-    <h2>For businesses</h2>
-    <p>Claim your company's profile by logging in with an email address at your company's domain. Claimed companies can reply to reviews and see their stats in the business dashboard.</p>
+    <h2>Segnalazioni e moderazione</h2>
+    <p>Chiunque può segnalare una recensione che ritiene contraria a queste linee guida. I nostri moderatori esaminano ogni segnalazione e possono nascondere le recensioni che violano le regole. Le recensioni nascoste non contano più nel CandorScore.</p>
+    <h2>Per le aziende</h2>
+    <p>Rivendica il profilo della tua azienda accedendo con un indirizzo email del dominio aziendale. Le aziende con profilo rivendicato possono rispondere alle recensioni e vedere le statistiche nella dashboard aziendale.</p>
   </div></div>`;
 }
 
-// ---------- review actions (event delegation) ----------
+// ---------- azioni sulle recensioni (event delegation) ----------
 appEl.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
@@ -924,28 +928,28 @@ appEl.addEventListener('click', async (e) => {
       btn.setAttribute('aria-pressed', String(voted));
       $('.count', btn).textContent = count ? ` (${count})` : '';
     } else if (act === 'delete') {
-      if (await confirmDialog('Delete your review?', 'This permanently removes your review and any reply to it.', 'Delete')) {
+      if (await confirmDialog('Eliminare la tua recensione?', 'La recensione e l\'eventuale risposta verranno eliminate definitivamente.', 'Elimina')) {
         await api('DELETE', `/api/reviews/${id}`);
-        toast('Review deleted');
+        toast('Recensione eliminata');
         router();
       }
     } else if (act === 'report') {
       if (!state.meta) state.meta = await api('GET', '/api/meta');
-      modal(`<h2>Report this review</h2><p class="muted small">Tell us why you think this review breaks our guidelines. Our moderators will take a look.</p>
+      modal(`<h2>Segnala questa recensione</h2><p class="muted small">Spiegaci perché pensi che questa recensione violi le nostre linee guida. I nostri moderatori la esamineranno.</p>
         <form id="report-form"><div class="form-error" role="alert"></div>
         ${state.meta.reportReasons.map((r, i) => `<label class="radio-row"><input type="radio" name="reason" value="${h(r)}" ${i === 0 ? 'checked' : ''}> ${h(r)}</label>`).join('')}
-        <div class="field" style="margin-top:12px"><label for="rp-details">Details <span class="muted">(optional)</span></label>
+        <div class="field" style="margin-top:12px"><label for="rp-details">Dettagli <span class="muted">(facoltativi)</span></label>
         <textarea class="input" id="rp-details" name="details" maxlength="1000" style="min-height:80px"></textarea></div>
-        <div class="actions"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-danger">Send report</button></div></form>`,
+        <div class="actions"><button type="button" class="btn btn-ghost" data-close>Annulla</button><button class="btn btn-danger">Invia la segnalazione</button></div></form>`,
       (el, close) => {
         $('#report-form', el).addEventListener('submit', async (ev) => {
           ev.preventDefault();
           try {
             await api('POST', `/api/reviews/${id}/report`, Object.fromEntries(new FormData(ev.target)));
             close();
-            btn.textContent = 'Reported';
+            btn.textContent = 'Segnalata';
             btn.disabled = true;
-            toast('Thanks, our moderators will review it.');
+            toast('Grazie, i nostri moderatori la esamineranno.');
           } catch (err) { $('.form-error', el).textContent = err.message; }
         });
       });
@@ -953,9 +957,9 @@ appEl.addEventListener('click', async (e) => {
       const slot = $('.reply-slot', card);
       if (slot.innerHTML) { slot.innerHTML = ''; return; }
       const existing = $('.reply p', card)?.textContent || '';
-      slot.innerHTML = `<form class="reply-form"><label class="small" for="rf-${id}"><strong>Public reply</strong></label>
-        <textarea class="input" id="rf-${id}" maxlength="2000" placeholder="Thank the reviewer or explain how you'll put things right…">${h(existing)}</textarea>
-        <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button><button class="btn btn-sm">Post reply</button></div></form>`;
+      slot.innerHTML = `<form class="reply-form"><label class="small" for="rf-${id}"><strong>Risposta pubblica</strong></label>
+        <textarea class="input" id="rf-${id}" maxlength="2000" placeholder="Ringrazia chi ha scritto o spiega come risolverai il problema…">${h(existing)}</textarea>
+        <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-cancel>Annulla</button><button class="btn btn-sm">Pubblica la risposta</button></div></form>`;
       const form = $('form', slot);
       $('textarea', form).focus();
       $('[data-cancel]', form).addEventListener('click', () => { slot.innerHTML = ''; });
@@ -963,14 +967,14 @@ appEl.addEventListener('click', async (e) => {
         ev.preventDefault();
         try {
           await api('PUT', `/api/reviews/${id}/reply`, { body: $('textarea', form).value });
-          toast('Reply posted');
+          toast('Risposta pubblicata');
           router();
         } catch (err) { toast(err.message, 'error'); }
       });
     } else if (act === 'delete-reply') {
-      if (await confirmDialog('Delete your reply?', 'The reply will be removed from this review.', 'Delete')) {
+      if (await confirmDialog('Eliminare la tua risposta?', 'La risposta verrà rimossa da questa recensione.', 'Elimina')) {
         await api('DELETE', `/api/reviews/${id}/reply`);
-        toast('Reply deleted');
+        toast('Risposta eliminata');
         router();
       }
     }
@@ -1018,9 +1022,14 @@ function matchRoute(pattern, path) {
   return params;
 }
 
+function notFound(message = 'Non abbiamo trovato questa pagina.', is404 = true) {
+  appEl.innerHTML = `<div class="container"><div class="card narrow empty"><div class="big">${is404 ? '🧭' : '⚠️'}</div>
+    <h2>${is404 ? 'Pagina non trovata' : 'Si è verificato un errore'}</h2><p>${h(message)}</p><a class="btn" href="#/">Torna alla home</a></div></div>`;
+}
+
 async function router() {
   const { path, query } = currentRoute();
-  document.title = 'Candorly – Honest reviews from real customers';
+  document.title = DEFAULT_TITLE;
   if (path !== state.lastPath) window.scrollTo(0, 0);
   state.lastPath = path;
   for (const [pattern, view] of routes) {
@@ -1029,13 +1038,11 @@ async function router() {
     try {
       await view({ params, query });
     } catch (err) {
-      appEl.innerHTML = `<div class="container"><div class="card narrow empty"><div class="big">${err.status === 404 ? '🧭' : '⚠️'}</div>
-        <h2>${err.status === 404 ? 'Page not found' : 'Something went wrong'}</h2><p>${h(err.message)}</p><a class="btn" href="#/">Go home</a></div></div>`;
+      notFound(err.message, err.status === 404);
     }
     return;
   }
-  appEl.innerHTML = `<div class="container"><div class="card narrow empty"><div class="big">🧭</div><h2>Page not found</h2>
-    <p>We couldn't find that page.</p><a class="btn" href="#/">Go home</a></div></div>`;
+  notFound();
 }
 
 window.addEventListener('hashchange', router);

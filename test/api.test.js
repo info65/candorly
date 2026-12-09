@@ -34,7 +34,7 @@ test('lists, filters and sorts businesses', async () => {
   assert.ok(top.data.businesses.every((b) => b.score >= 4));
   const scores = top.data.businesses.map((b) => b.score);
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
-  const cat = await c('GET', '/api/businesses?category=pets');
+  const cat = await c('GET', '/api/businesses?category=animali');
   assert.equal(cat.data.total, 3);
   const q = await c('GET', '/api/businesses?q=' + encodeURIComponent('100%_'));
   assert.equal(q.status, 200);
@@ -85,7 +85,7 @@ test('useful votes toggle and reports reach moderation', async () => {
   const v2 = await c('POST', `/api/reviews/${review.id}/useful`, {});
   assert.equal(v1.data.voted, !v2.data.voted);
   assert.equal((await c('POST', `/api/reviews/${review.id}/report`, { reason: 'nope' })).status, 400);
-  assert.equal((await c('POST', `/api/reviews/${review.id}/report`, { reason: 'Spam or advertising' })).status, 200);
+  assert.equal((await c('POST', `/api/reviews/${review.id}/report`, { reason: 'Spam o pubblicità' })).status, 200);
   assert.equal((await c('GET', '/api/admin/reports')).status, 403);
 
   const admin = client();
@@ -101,9 +101,9 @@ test('useful votes toggle and reports reach moderation', async () => {
 test('claiming requires matching email domain; owners reply but cannot self-review', async () => {
   const c = client();
   await c('POST', '/api/auth/signup', { name: 'Jo', email: 'jo@gmail.example', password: 'secret123' });
-  const add = await c('POST', '/api/businesses', { name: 'Jo Shop', domain: 'https://www.joshop.example/about', category: 'fashion' });
+  const add = await c('POST', '/api/businesses', { name: 'Jo Shop', domain: 'https://www.joshop.example/about', category: 'moda' });
   assert.equal(add.status, 201);
-  const dupe = await c('POST', '/api/businesses', { name: 'Jo Shop 2', domain: 'joshop.example', category: 'fashion' });
+  const dupe = await c('POST', '/api/businesses', { name: 'Jo Shop 2', domain: 'joshop.example', category: 'moda' });
   assert.equal(dupe.status, 409);
   assert.equal((await c('POST', `/api/businesses/${add.data.slug}/claim`, {})).status, 403);
 
